@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>StarUp — Кейси, NFT та Апгрейди</title>
+    <!-- Підключаємо Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0e14;
+            --card-bg: #141a26;
+            --accent-gold: #f2c94c;
+            --accent-cyan: #00d2ff;
+            --text-color: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 16px;
+            text-align: center;
+            overflow-x: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+        }
+        .balance {
+            background: linear-gradient(135deg, #1b263b, #141a26);
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--accent-cyan);
+            font-size: 14px;
+        }
+        .star-icon { color: var(--accent-gold); }
+        
+        .case-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #1f2a3d;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            margin-bottom: 20px;
+        }
+        .case-title {
+            font-size: 20px;
+            font-weight: 800;
+            margin-top: 0;
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* Спрощена рулетка */
+        .roulette-box {
+            height: 100px;
+            background: #090c12;
+            border-radius: 12px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            border: 2px dashed #2c3a52;
+            position: relative;
+            overflow: hidden;
+        }
+        .roulette-inner {
+            display: flex;
+            gap: 10px;
+            transition: transform 3s cubic-bezier(0.1, 0.8, 0.1, 1);
+        }
+        .item-card {
+            min-width: 80px;
+            height: 80px;
+            background: #182233;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 11px;
+            border: 1px solid #2a3850;
+        }
+        
+        button.btn-open {
+            background: linear-gradient(135deg, var(--accent-gold), #e0a300);
+            color: #000;
+            border: none;
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(242, 201, 76, 0.4);
+        }
+        button:active { transform: scale(0.98); }
+        
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 20px;
+        }
+        .tab {
+            background: #182233;
+            border: 1px solid #23314a;
+            color: #8fa0ba;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .tab.active {
+            background: #1f2d45;
+            border-color: var(--accent-cyan);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="user-info" id="username">@Гравець</div>
+        <div class="balance"><span class="star-icon">⭐</span> <span id="stars-bal">250</span> Stars</div>
+    </div>
+
+    <div class="case-container">
+        <div class="case-title">⭐ STAR CASE</div>
+        <p style="color: #8fa0ba; font-size: 13px;">Шанс вибити NFT-зірку, TON або Telegram Stars!</p>
+        
+        <div class="roulette-box" id="roulette">
+            <div id="drop-result">Натисни, щоб відкрити (50 ⭐)</div>
+        </div>
+
+        <button class="btn-open" onclick="openCase()">ВІДКРИТИ КЕЙС</button>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active">📦 Кейси</div>
+        <div class="tab">⚡ Апгрейд</div>
+        <div class="tab">💼 Інвентар</div>
+    </div>
+
+    <script>
+        // Ініціалізація Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById('username').innerText = '@' + (tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name);
+        }
+
+        const prizes = [
+            { name: "⭐ 10 Stars", color: "#8fa0ba" },
+            { name: "⭐ 50 Stars", color: "#f2c94c" },
+            { name: "💎 0.5 TON", color: "#00d2ff" },
+            { name: "🌟 NFT Star", color: "#bb6bd9" },
+            { name: "🚀 Upgrade Token", color: "#27ae60" },
+            { name: "⭐ 200 Stars", color: "#f2c94c" }
+        ];
+
+        function openCase() {
+            let balanceEl = document.getElementById('stars-bal');
+            let balance = parseInt(balanceEl.innerText);
+            
+            if (balance < 50) {
+                tg.showAlert("Недостатньо Telegram Stars! Поповни баланс.");
+                return;
+            }
+
+            balance -= 50;
+            balanceEl.innerText = balance;
+            tg.HapticFeedback.impactOccurred('medium');
+
+            const resultBox = document.getElementById('drop-result');
+            resultBox.innerText = "Крутимо... 🎲";
+
+            setTimeout(() => {
+                const win = prizes[Math.floor(Math.random() * prizes.length)];
+                resultBox.innerHTML = `<span style="color:${win.color}; font-size: 20px;">🎉 Випало: ${win.name}!</span>`;
+                tg.HapticFeedback.notificationOccurred('success');
+            }, 1500);
+        }
+    </script>
+</body>
+</html> 
